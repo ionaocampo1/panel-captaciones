@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Panel de Captaciones</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+:root{
+  --navy-deep:#101D33; --navy-line:#2E4A6B; --blueprint:#7EC8E3; --blueprint-dim:#4A7FA5;
+  --card:#F2F5F7; --card-line:#D7E0E7; --ink:#16233D; --ink-soft:#52627A;
+  --gold:#D9A441; --alert:#C1443C; --alert-bg:#FBEAE8; --good:#4C8C6B; --good-bg:#EAF3EE;
+  --amber:#C98A2E; --amber-bg:#FBF2E4;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:#0A1220;font-family:'Inter',system-ui,sans-serif;min-height:100vh;padding:24px;}
+#app{position:relative;max-width:880px;margin:0 auto;background:var(--navy-deep);border-radius:10px;overflow:hidden;}
+.grid-overlay{position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:repeating-linear-gradient(0deg,transparent,transparent 27px,var(--navy-line) 27px,var(--navy-line) 28px),
+  repeating-linear-gradient(90deg,transparent,transparent 27px,var(--navy-line) 27px,var(--navy-line) 28px);}
+.app-header{position:relative;z-index:1;padding:26px 26px 0;}
+.header-top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:14px;}
+.brand-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--blueprint);text-transform:uppercase;}
+.brand h1{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;margin:4px 0 2px;color:#fff;letter-spacing:-.01em;}
+.tagline{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--blueprint-dim);margin:0;}
+.settings-inline{display:flex;gap:14px;flex-wrap:wrap;align-items:center;}
+.settings-inline label{display:flex;flex-direction:column;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.06em;color:var(--blueprint-dim);text-transform:uppercase;gap:4px;}
+.settings-inline input{background:transparent;border:none;border-bottom:1px solid var(--navy-line);color:#fff;font-family:'Inter',sans-serif;font-size:13px;padding:4px 2px;width:140px;}
+.settings-inline input:focus{outline:none;border-bottom-color:var(--blueprint);}
+.sync-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0 14px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--blueprint-dim);border-top:1px solid var(--navy-line);margin-top:4px;}
+.sync-status{display:flex;align-items:center;gap:6px;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--good);}
+.dot.busy{background:var(--gold);}
+.dot.err{background:var(--alert);}
+.link-btn{background:none;border:none;color:var(--blueprint);font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;text-decoration:underline;padding:0;}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--navy-line);flex-wrap:wrap;}
+.tab-btn{background:transparent;border:1px solid transparent;border-bottom:none;color:var(--blueprint-dim);font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.05em;text-transform:uppercase;padding:10px 16px;cursor:pointer;border-radius:4px 4px 0 0;transition:color .15s ease,background .15s ease;}
+.tab-btn:hover{color:var(--blueprint);}
+.tab-btn.active{background:var(--card);color:var(--ink);}
+.tab-btn:focus-visible,.btn:focus-visible,.link-btn:focus-visible{outline:2px solid var(--blueprint);outline-offset:2px;}
+.app-main{position:relative;z-index:1;background:var(--card);color:var(--ink);padding:24px 26px 30px;min-height:380px;}
+.panel{display:none;}
+.panel.active{display:block;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+@media (prefers-reduced-motion: reduce){.panel.active{animation:none;}}
+.app-footer{position:relative;z-index:1;background:var(--card);color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:0 26px 16px;letter-spacing:.03em;}
+.section-title{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;color:var(--ink);margin:0 0 12px;}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.05em;color:var(--ink-soft);}
+.habit-card{background:var(--navy-deep);color:#fff;border-radius:6px;padding:18px 20px;margin:10px 0 20px;position:relative;overflow:hidden;}
+.habit-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--gold);}
+.habit-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--blueprint);letter-spacing:.1em;text-transform:uppercase;}
+.habit-text{font-family:'Space Grotesk',sans-serif;font-size:17px;margin-top:8px;line-height:1.4;}
+.habit-rule{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--blueprint-dim);margin-top:10px;}
+.stats-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:22px;}
+.stat-box{flex:1;min-width:120px;border:1px solid var(--card-line);border-radius:4px;padding:12px 14px;background:#fff;}
+.stat-num{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:var(--ink);}
+.stat-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;margin-top:2px;}
+.followup-list,.contact-list,.content-list{display:flex;flex-direction:column;gap:10px;}
+.list-item{border:1px solid var(--card-line);border-radius:4px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;}
+.list-item.overdue{border-color:var(--alert);background:var(--alert-bg);}
+.list-item.today{border-color:var(--amber);background:var(--amber-bg);}
+.item-main{display:flex;flex-direction:column;gap:2px;}
+.item-name{font-weight:600;font-size:14px;}
+.item-meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);}
+.badge{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 9px;border-radius:10px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;}
+.badge-etapa-contacto{background:#E4EEF7;color:#2E5F8A;}
+.badge-etapa-precal{background:#EFE7F7;color:#6A3FA0;}
+.badge-etapa-visita{background:var(--amber-bg);color:var(--amber);}
+.badge-etapa-tasacion{background:#E7F0EA;color:#3E7A57;}
+.badge-etapa-exclusiva{background:var(--good-bg);color:var(--good);}
+.badge-etapa-abierta{background:#F0EEE6;color:#8A7F5C;}
+.badge-etapa-perdida{background:#F2E4E2;color:var(--alert);}
+.item-actions{display:flex;gap:6px;}
+.btn{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:7px 13px;border-radius:4px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;transition:background .15s ease,color .15s ease;}
+.btn:hover{background:var(--ink);color:#fff;}
+.btn-primary{background:var(--ink);color:#fff;}
+.btn-primary:hover{background:var(--navy-deep);}
+.btn-ghost{border-color:var(--card-line);color:var(--ink-soft);}
+.btn-danger{border-color:var(--alert);color:var(--alert);}
+.btn-danger:hover{background:var(--alert);color:#fff;}
+.btn-sm{padding:5px 10px;font-size:10px;}
+.btn:disabled{opacity:.45;cursor:default;}
+.btn:disabled:hover{background:transparent;color:var(--ink-soft);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);}
+.field input,.field select,.field textarea{font-family:'Inter',sans-serif;font-size:13px;padding:8px 10px;border:1px solid var(--card-line);border-radius:4px;color:var(--ink);background:#fff;}
+.field textarea{resize:vertical;min-height:58px;}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--blueprint);outline-offset:1px;border-color:var(--blueprint);}
+.suggestion-card{border:1px dashed var(--card-line);border-radius:4px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;background:#fff;flex-wrap:wrap;}
+.suggestion-text{font-size:13px;}
+.template-card{border:1px solid var(--card-line);border-radius:6px;padding:16px;margin-bottom:16px;background:#fff;}
+.template-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+.template-title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;}
+.template-step{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--blueprint-dim);text-transform:uppercase;}
+.template-card textarea{width:100%;font-family:'Inter',sans-serif;font-size:13px;line-height:1.5;padding:10px;border:1px solid var(--card-line);border-radius:4px;min-height:120px;color:var(--ink);}
+.copy-feedback{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--good);margin-left:8px;opacity:0;transition:opacity .2s ease;}
+.copy-feedback.show{opacity:1;}
+.empty-state{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft);padding:16px;border:1px dashed var(--card-line);border-radius:4px;text-align:center;}
+.gate{padding:60px 30px;text-align:center;}
+.gate h2{font-family:'Space Grotesk',sans-serif;color:#fff;font-size:22px;margin-bottom:10px;}
+.gate p{color:var(--blueprint-dim);font-family:'IBM Plex Mono',monospace;font-size:12px;max-width:440px;margin:0 auto 22px;line-height:1.6;}
+.gate .btn{padding:12px 24px;font-size:12px;}
+.config-warning{background:var(--alert-bg);color:var(--alert);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:14px 16px;border-radius:4px;max-width:520px;margin:0 auto;text-align:left;line-height:1.6;}
+@media (max-width:640px){
+  .form-grid{grid-template-columns:1fr;}
+  .app-header,.app-main,.app-footer{padding-left:16px;padding-right:16px;}
+  .list-item{flex-direction:column;align-items:flex-start;}
+  body{padding:8px;}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="grid-overlay"></div>
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <span class="brand-eyebrow">// panel de campo — standalone</span>
+        <h1>Plan de Captaciones</h1>
+        <p class="tagline">Constancia antes que volumen.</p>
+      </div>
+      <div class="settings-inline" id="settings-inline" style="display:none;">
+        <label>Nombre <input id="set-nombre" type="text" placeholder="tu nombre" /></label>
+        <label>Zona <input id="set-zona" type="text" placeholder="tu zona / barrio" /></label>
+      </div>
+    </div>
+    <div class="sync-bar" id="sync-bar" style="display:none;">
+      <div class="sync-status"><span class="dot" id="sync-dot"></span><span id="sync-text">Conectado a Google Drive</span></div>
+      <div>
+        <button class="link-btn" onclick="reloadFromDrive()">Actualizar desde Drive</button>
+        &nbsp;·&nbsp;
+        <button class="link-btn" onclick="disconnectDrive()">Desconectar</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" style="display:none;">
+      <button class="tab-btn active" data-tab="hoy">Hoy</button>
+      <button class="tab-btn" data-tab="seguimiento">Seguimiento</button>
+      <button class="tab-btn" data-tab="contenido">Contenido</button>
+      <button class="tab-btn" data-tab="plantillas">Plantillas</button>
+    </nav>
+  </header>
+  <main class="app-main" id="app-main">
+    <div id="gate" class="gate">
+      <h2>Conectá tu Google Drive</h2>
+      <p id="gate-text">Tus contactos, tu contenido y tus plantillas se guardan en un único archivo (<code>panel-captaciones-datos.json</code>) dentro de tu propio Google Drive. Nadie más tiene acceso — ni siquiera Anthropic ni Claude.</p>
+      <button class="btn btn-primary" id="connect-btn" onclick="connectDrive()">Conectar con Google Drive</button>
+    </div>
+    <section id="panel-hoy" class="panel"></section>
+    <section id="panel-seguimiento" class="panel"></section>
+    <section id="panel-contenido" class="panel"></section>
+    <section id="panel-plantillas" class="panel"></section>
+  </main>
+  <footer class="app-footer" id="app-footer" style="display:none;">Tus datos viven en tu Google Drive, en el archivo panel-captaciones-datos.json. Esta página no tiene servidor propio.</footer>
+</div>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓN — completar antes de usar
+   1) Client ID de Google Cloud Console (ver instrucciones)
+   ============================================================ */
+const CLIENT_ID = 'TU_CLIENT_ID_AQUI.apps.googleusercontent.com';
+const SCOPES = 'https://www.googleapis.com/auth/drive.file';
+const DATA_FILENAME = 'panel-captaciones-datos.json';
+
+const ETAPAS = ['Contacto inicial','Precalificado','Visita agendada','Tasación hecha','Exclusiva firmada','Abierta firmada','Perdida'];
+const ESTADOS_CONTENIDO = ['Idea','Grabado','Publicado'];
+const DEFAULT_TEMPLATES = {
+  inicial: "Hola [Nombre], soy [Tu nombre], trabajo en bienes raíces en [zona]. Vi que [motivo: tenés una propiedad en venta / hablamos hace un tiempo de tu propiedad]. Los precios en la zona se movieron un poco últimamente y me pareció que te podía servir el dato. ¿Te queda cómodo que te cuente más en algún momento?",
+  tasacion: "Hola [Nombre], te dejo un resumen de lo que charlamos: según las propiedades comparables en [zona], el rango de valor de mercado para tu propiedad está entre [rango]. También te armé un plan simple de cómo presentarla para captar más interés desde el primer día. Cuando puedas lo vemos, ¿te sirve por acá o preferís una llamada?",
+  seguimiento: "Hola [Nombre], quería hacerte una actualización rápida: [esta semana tuvimos X consultas / no hubo movimiento pero el mercado sigue así]. Sigo atento/a, cualquier cosa que necesites contame. Te aviso ni bien haya novedades."
+};
+const SUGGESTED_CONTENT = [
+  "¿Cuánto vale tu propiedad? — 3 datos que la mayoría no tiene en cuenta",
+  "Mito vs. realidad: poner el precio más alto SIEMPRE conviene",
+  "Así se ve un informe de tasación por dentro (sin mostrar datos de nadie)",
+  "3 errores típicos al vender por tu cuenta, sin agente",
+  "¿Exclusiva o abierta? La diferencia explicada en 30 segundos",
+  "Cómo cambiaron los precios en tu zona este trimestre",
+  "Un día en mi trabajo — arrancando en bienes raíces",
+  "Las 3 preguntas que más me hacen los propietarios antes de vender",
+  "Por qué el 'recién vendido' de tu vecino te sirve a vos también",
+  "Detrás de escena de una visita de tasación real"
+];
+const MICRO_HABITS = [
+  "Cargá 1 contacto nuevo en tu base, aunque sea de un conocido.",
+  "Respondé los comentarios de tu último video buscando charla 1 a 1.",
+  "Mandale un mensaje de seguimiento a 1 persona de tu lista.",
+  "Anotá 1 idea de contenido nueva en el banco.",
+  "Revisá 1 aviso de 'particular vende' en tu zona y guardalo.",
+  "Grabá 30 segundos de una idea, aunque no la publiques todavía.",
+  "Revisá tus números de la semana en la pestaña Seguimiento."
+];
+
+let contacts = [];
+let contentIdeas = [];
+let templates = {...DEFAULT_TEMPLATES};
+let settings = {nombre:'', zona:''};
+let editingContactId = null;
+let editingContentId = null;
+let accessToken = null;
+let fileId = null;
+let tokenClient = null;
+let saveTimer = null;
+
+/* ---------- Arranque / config ---------- */
+window.addEventListener('load', function(){
+  if(CLIENT_ID.includes('TU_CLIENT_ID')){
+    document.getElementById('gate-text').innerHTML = '';
+    document.getElementById('connect-btn').style.display='none';
+    const warn = document.createElement('div');
+    warn.className = 'config-warning';
+    warn.innerHTML = 'Todavía falta configurar esta página: reemplazá <code>CLIENT_ID</code> en el código por el Client ID de tu proyecto de Google Cloud, y alojá este archivo en una URL real (no funciona abierto como archivo local). Seguí las instrucciones que te dieron junto con este archivo.';
+    document.getElementById('gate').appendChild(warn);
+    return;
+  }
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPES,
+    callback: onTokenResponse
+  });
+});
+
+function connectDrive(){
+  if(!tokenClient) return;
+  tokenClient.requestAccessToken({prompt:'consent'});
+}
+function disconnectDrive(){
+  if(accessToken){ google.accounts.oauth2.revoke(accessToken, ()=>{}); }
+  accessToken = null; fileId = null;
+  document.getElementById('gate').style.display='block';
+  document.getElementById('settings-inline').style.display='none';
+  document.getElementById('sync-bar').style.display='none';
+  document.getElementById('tabs').style.display='none';
+  document.getElementById('app-footer').style.display='none';
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+}
+
+async function onTokenResponse(resp){
+  if(resp.error){ setSyncStatus('err', 'No se pudo conectar: '+resp.error); return; }
+  accessToken = resp.access_token;
+  document.getElementById('gate').style.display='none';
+  document.getElementById('settings-inline').style.display='flex';
+  document.getElementById('sync-bar').style.display='flex';
+  document.getElementById('tabs').style.display='flex';
+  document.getElementById('app-footer').style.display='block';
+  document.getElementById('panel-hoy').classList.add('active');
+  setSyncStatus('busy', 'Buscando tu archivo en Drive…');
+  await loadFromDrive();
+  bindStaticUI();
+  renderAll();
+}
+
+function setSyncStatus(kind, text){
+  const dot = document.getElementById('sync-dot');
+  const t = document.getElementById('sync-text');
+  dot.className = 'dot' + (kind==='busy' ? ' busy' : kind==='err' ? ' err' : '');
+  t.textContent = text;
+}
+
+/* ---------- Google Drive I/O ---------- */
+async function driveFindFile(){
+  const q = "name='"+DATA_FILENAME+"' and trashed=false";
+  const url = 'https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(q)+'&spaces=drive&fields=files(id,name)';
+  const res = await fetch(url, { headers:{ 'Authorization':'Bearer '+accessToken } });
+  const json = await res.json();
+  return (json.files && json.files.length) ? json.files[0].id : null;
+}
+async function driveDownload(id){
+  const res = await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media', {
+    headers:{ 'Authorization':'Bearer '+accessToken }
+  });
+  if(!res.ok) throw new Error('download failed');
+  return await res.json();
+}
+async function driveCreate(data){
+  const boundary = '-------captaciones-boundary';
+  const metadata = { name: DATA_FILENAME, mimeType: 'application/json' };
+  const body = "--"+boundary+"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify(metadata)
+    + "\r\n--"+boundary+"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify(data)
+    + "\r\n--"+boundary+"--";
+  const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+    method:'POST',
+    headers:{ 'Authorization':'Bearer '+accessToken, 'Content-Type':'multipart/related; boundary="'+boundary+'"' },
+    body
+  });
+  const json = await res.json();
+  return json.id;
+}
+async function driveUpdate(id, data){
+  await fetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media', {
+    method:'PATCH',
+    headers:{ 'Authorization':'Bearer '+accessToken, 'Content-Type':'application/json' },
+    body: JSON.stringify(data)
+  });
+}
+
+async function loadFromDrive(){
+  try{
+    fileId = await driveFindFile();
+    if(fileId){
+      const data = await driveDownload(fileId);
+      contacts = data.contacts || [];
+      contentIdeas = data.contentIdeas || [];
+      templates = data.templates || {...DEFAULT_TEMPLATES};
+      settings = data.settings || {nombre:'', zona:''};
+      setSyncStatus('', 'Datos cargados de tu Drive · '+(data.updatedAt ? new Date(data.updatedAt).toLocaleString() : ''));
+    } else {
+      const initial = {contacts:[], contentIdeas:[], templates:{...DEFAULT_TEMPLATES}, settings:{nombre:'',zona:''}, updatedAt:new Date().toISOString()};
+      fileId = await driveCreate(initial);
+      contacts = []; contentIdeas = []; templates = {...DEFAULT_TEMPLATES}; settings = {nombre:'',zona:''};
+      setSyncStatus('', 'Archivo nuevo creado en tu Drive');
+    }
+    document.getElementById('set-nombre').value = settings.nombre || '';
+    document.getElementById('set-zona').value = settings.zona || '';
+  }catch(e){
+    console.error(e);
+    setSyncStatus('err', 'No se pudo leer tu Drive. Probá "Actualizar desde Drive".');
+  }
+}
+
+async function reloadFromDrive(){
+  setSyncStatus('busy', 'Actualizando…');
+  await loadFromDrive();
+  renderAll();
+}
+
+function saveToDrive(){
+  setSyncStatus('busy', 'Guardando…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    try{
+      const payload = {contacts, contentIdeas, templates, settings, updatedAt:new Date().toISOString()};
+      await driveUpdate(fileId, payload);
+      setSyncStatus('', 'Guardado ✓ · '+new Date().toLocaleTimeString());
+    }catch(e){
+      console.error(e);
+      setSyncStatus('err', 'No se pudo guardar. Revisá tu conexión.');
+    }
+  }, 400);
+}
+
+/* ---------- Helpers ---------- */
+function uid(){ return 'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function isOverdue(d){ return !!d && d < todayStr(); }
+function isToday(d){ return d === todayStr(); }
+function escapeHtml(str){
+  if(str===null||str===undefined) return '';
+  return String(str).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+function etapaBadgeClass(etapa){
+  const map = {'Contacto inicial':'badge-etapa-contacto','Precalificado':'badge-etapa-precal','Visita agendada':'badge-etapa-visita','Tasación hecha':'badge-etapa-tasacion','Exclusiva firmada':'badge-etapa-exclusiva','Abierta firmada':'badge-etapa-abierta','Perdida':'badge-etapa-perdida'};
+  return map[etapa] || 'badge-etapa-contacto';
+}
+function contentBadgeClass(estado){
+  return estado==='Publicado' ? 'badge-etapa-exclusiva' : (estado==='Grabado' ? 'badge-etapa-visita' : 'badge-etapa-contacto');
+}
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+}
+function bindStaticUI(){
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>switchTab(btn.dataset.tab));
+  });
+  document.getElementById('set-nombre').addEventListener('change', function(){
+    settings.nombre = this.value; saveToDrive(); renderHoy();
+  });
+  document.getElementById('set-zona').addEventListener('change', function(){
+    settings.zona = this.value; saveToDrive();
+  });
+}
+
+function renderAll(){ renderHoy(); renderSeguimiento(); renderContenido(); renderPlantillas(); }
+
+/* ---------- HOY ---------- */
+function renderHoy(){
+  const panel = document.getElementById('panel-hoy');
+  const dayIdx = Math.floor(Date.now()/86400000) % MICRO_HABITS.length;
+  const habit = MICRO_HABITS[dayIdx];
+  const overdue = contacts.filter(c=>isOverdue(c.proximo));
+  const today = contacts.filter(c=>isToday(c.proximo));
+  const thisMonth = new Date().toISOString().slice(0,7);
+  const publishedThisMonth = contentIdeas.filter(c=>c.estado==='Publicado' && c.fecha && c.fecha.slice(0,7)===thisMonth).length;
+  const saludo = settings.nombre ? ('Hola, '+escapeHtml(settings.nombre)+'.') : 'Hola.';
+  let html = '<p class="eyebrow">'+saludo+'</p>'
+    + '<div class="habit-card"><div class="habit-label">Hábito de hoy</div>'
+    + '<div class="habit-text">'+habit+'</div>'
+    + '<div class="habit-rule">Regla: 2 minutos, no más. La constancia se construye chica.</div></div>'
+    + '<div class="stats-row">'
+    + '<div class="stat-box"><div class="stat-num">'+contacts.length+'</div><div class="stat-label">Contactos en tu base</div></div>'
+    + '<div class="stat-box"><div class="stat-num">'+overdue.length+'</div><div class="stat-label">Seguimientos vencidos</div></div>'
+    + '<div class="stat-box"><div class="stat-num">'+publishedThisMonth+'</div><div class="stat-label">Publicados este mes</div></div>'
+    + '</div><p class="section-title">Para atender hoy</p>';
+  const toShow = [...overdue, ...today];
+  if(toShow.length===0){
+    html += '<div class="empty-state">No tenés seguimientos vencidos ni para hoy. Aprovechá para cargar un contacto nuevo.</div>';
+  } else {
+    html += '<div class="followup-list">';
+    toShow.forEach(c=>{
+      const cls = isOverdue(c.proximo) ? 'overdue' : 'today';
+      html += '<div class="list-item '+cls+'"><div class="item-main">'
+        + '<span class="item-name">'+escapeHtml(c.nombre)+'</span>'
+        + '<span class="item-meta">'+escapeHtml(c.etapa)+' · próximo: '+(c.proximo||'-')+'</span></div>'
+        + '<div class="item-actions"><button class="btn btn-sm btn-primary" onclick="bumpFollowup(\''+c.id+'\')">Marcar contactado (+7 días)</button></div></div>';
+    });
+    html += '</div>';
+  }
+  panel.innerHTML = html;
+}
+function bumpFollowup(id){
+  const c = contacts.find(x=>x.id===id); if(!c) return;
+  const d = new Date(); d.setDate(d.getDate()+7);
+  c.proximo = d.toISOString().slice(0,10);
+  saveToDrive(); renderAll();
+}
+
+/* ---------- SEGUIMIENTO ---------- */
+function renderSeguimiento(){
+  const panel = document.getElementById('panel-seguimiento');
+  const etapaOptions = ETAPAS.map(e=>'<option value="'+e+'">'+e+'</option>').join('');
+  let html = '<p class="section-title">Agregar contacto / captación</p>'
+    + '<div class="form-grid">'
+    + '<div class="field"><label>Nombre</label><input id="nc-nombre" type="text" placeholder="Nombre y apellido" /></div>'
+    + '<div class="field"><label>Teléfono</label><input id="nc-telefono" type="text" placeholder="Opcional" /></div>'
+    + '<div class="field"><label>Etapa</label><select id="nc-etapa">'+etapaOptions+'</select></div>'
+    + '<div class="field"><label>Próximo seguimiento</label><input id="nc-proximo" type="date" /></div>'
+    + '<div class="field" style="grid-column:1/-1;"><label>Notas</label><textarea id="nc-notas" placeholder="Motivo de venta, expectativa de precio, lo que sirva"></textarea></div>'
+    + '</div><button class="btn btn-primary" onclick="addContact()">Agregar</button>'
+    + '<p class="section-title" style="margin-top:26px;">Tu base ('+contacts.length+')</p>';
+  if(contacts.length===0){
+    html += '<div class="empty-state">Todavía no cargaste contactos. Empezá por el formulario de arriba.</div>';
+  } else {
+    const sorted = [...contacts].sort((a,b)=>(a.proximo||'9999').localeCompare(b.proximo||'9999'));
+    html += '<div class="contact-list">';
+    sorted.forEach(c=>{
+      if(c.id===editingContactId){ html += renderContactEditForm(c); return; }
+      const cls = isOverdue(c.proximo)?'overdue':(isToday(c.proximo)?'today':'');
+      html += '<div class="list-item '+cls+'"><div class="item-main">'
+        + '<span class="item-name">'+escapeHtml(c.nombre)+(c.telefono?(' · '+escapeHtml(c.telefono)):'')+'</span>'
+        + '<span class="item-meta">próximo: '+(c.proximo||'sin fecha')+(c.notas?(' · '+escapeHtml(c.notas)):'')+'</span></div>'
+        + '<span class="badge '+etapaBadgeClass(c.etapa)+'">'+escapeHtml(c.etapa)+'</span>'
+        + '<div class="item-actions">'
+        + '<button class="btn btn-sm btn-ghost" onclick="editContact(\''+c.id+'\')">Editar</button>'
+        + '<button class="btn btn-sm btn-danger" onclick="deleteContact(\''+c.id+'\')">Borrar</button></div></div>';
+    });
+    html += '</div>';
+  }
+  panel.innerHTML = html;
+}
+function renderContactEditForm(c){
+  const etapaOptions = ETAPAS.map(e=>'<option value="'+e+'" '+(e===c.etapa?'selected':'')+'>'+e+'</option>').join('');
+  return '<div class="list-item" style="flex-direction:column;align-items:stretch;">'
+    + '<div class="form-grid">'
+    + '<div class="field"><label>Nombre</label><input id="ec-nombre" type="text" value="'+escapeHtml(c.nombre)+'" /></div>'
+    + '<div class="field"><label>Teléfono</label><input id="ec-telefono" type="text" value="'+escapeHtml(c.telefono||'')+'" /></div>'
+    + '<div class="field"><label>Etapa</label><select id="ec-etapa">'+etapaOptions+'</select></div>'
+    + '<div class="field"><label>Próximo seguimiento</label><input id="ec-proximo" type="date" value="'+(c.proximo||'')+'" /></div>'
+    + '<div class="field" style="grid-column:1/-1;"><label>Notas</label><textarea id="ec-notas">'+escapeHtml(c.notas||'')+'</textarea></div>'
+    + '</div><div class="item-actions">'
+    + '<button class="btn btn-sm btn-primary" onclick="saveContactEdit(\''+c.id+'\')">Guardar</button>'
+    + '<button class="btn btn-sm btn-ghost" onclick="cancelEdit()">Cancelar</button></div></div>';
+}
+function addContact(){
+  const nombre = document.getElementById('nc-nombre').value.trim();
+  if(!nombre){ alert('Poné al menos el nombre.'); return; }
+  contacts.push({
+    id:uid(), nombre,
+    telefono:document.getElementById('nc-telefono').value.trim(),
+    etapa:document.getElementById('nc-etapa').value,
+    proximo:document.getElementById('nc-proximo').value,
+    notas:document.getElementById('nc-notas').value.trim()
+  });
+  saveToDrive(); renderAll();
+}
+function deleteContact(id){
+  if(!confirm('¿Borrar este contacto?')) return;
+  contacts = contacts.filter(c=>c.id!==id);
+  saveToDrive(); renderAll();
+}
+function editContact(id){ editingContactId=id; renderSeguimiento(); }
+function cancelEdit(){ editingContactId=null; renderSeguimiento(); }
+function saveContactEdit(id){
+  const c = contacts.find(x=>x.id===id); if(!c) return;
+  c.nombre = document.getElementById('ec-nombre').value.trim() || c.nombre;
+  c.telefono = document.getElementById('ec-telefono').value.trim();
+  c.etapa = document.getElementById('ec-etapa').value;
+  c.proximo = document.getElementById('ec-proximo').value;
+  c.notas = document.getElementById('ec-notas').value.trim();
+  editingContactId = null;
+  saveToDrive(); renderAll();
+}
+
+/* ---------- CONTENIDO ---------- */
+function renderContenido(){
+  const panel = document.getElementById('panel-contenido');
+  let html = '<p class="section-title">Ideas para arrancar</p>'
+    + '<p class="eyebrow" style="display:block;margin-bottom:12px;">Pensadas para captar propietarios, no solo mostrar propiedades.</p>'
+    + '<div class="suggestions">';
+  SUGGESTED_CONTENT.forEach((s,i)=>{
+    const already = contentIdeas.some(c=>c.tema===s);
+    html += '<div class="suggestion-card"><span class="suggestion-text">'+escapeHtml(s)+'</span>'
+      + '<button class="btn btn-sm '+(already?'btn-ghost':'btn-primary')+'" '+(already?'disabled':'')+' onclick="addSuggested('+i+')">'+(already?'Ya está':'+ Agregar')+'</button></div>';
+  });
+  html += '</div>'
+    + '<p class="section-title" style="margin-top:22px;">Agregar idea propia</p>'
+    + '<div class="form-grid">'
+    + '<div class="field" style="grid-column:1/-1;"><label>Tema</label><input id="ci-tema" type="text" placeholder="De qué va el video" /></div>'
+    + '<div class="field"><label>Estado</label><select id="ci-estado">'+ESTADOS_CONTENIDO.map(e=>'<option value="'+e+'">'+e+'</option>').join('')+'</select></div>'
+    + '<div class="field"><label>Fecha planificada</label><input id="ci-fecha" type="date" /></div>'
+    + '<div class="field" style="grid-column:1/-1;"><label>Notas</label><textarea id="ci-notas" placeholder="Guion, hook, referencia"></textarea></div>'
+    + '</div><button class="btn btn-primary" onclick="addContentIdea()">Agregar</button>'
+    + '<p class="section-title" style="margin-top:26px;">Tu banco de contenido ('+contentIdeas.length+')</p>';
+  if(contentIdeas.length===0){
+    html += '<div class="empty-state">Todavía no armaste tu banco. Agregá alguna de las sugeridas de arriba para no arrancar en blanco.</div>';
+  } else {
+    const order = {Idea:0, Grabado:1, Publicado:2};
+    const sorted = [...contentIdeas].sort((a,b)=>(order[a.estado]||0)-(order[b.estado]||0) || (a.fecha||'').localeCompare(b.fecha||''));
+    html += '<div class="content-list">';
+    sorted.forEach(c=>{
+      if(c.id===editingContentId){ html += renderContentEditForm(c); return; }
+      html += '<div class="list-item"><div class="item-main">'
+        + '<span class="item-name">'+escapeHtml(c.tema)+'</span>'
+        + '<span class="item-meta">'+(c.fecha||'sin fecha')+(c.notas?(' · '+escapeHtml(c.notas)):'')+'</span></div>'
+        + '<span class="badge '+contentBadgeClass(c.estado)+'">'+escapeHtml(c.estado)+'</span>'
+        + '<div class="item-actions">'
+        + '<button class="btn btn-sm btn-ghost" onclick="editContentIdea(\''+c.id+'\')">Editar</button>'
+        + '<button class="btn btn-sm btn-danger" onclick="deleteContentIdea(\''+c.id+'\')">Borrar</button></div></div>';
+    });
+    html += '</div>';
+  }
+  panel.innerHTML = html;
+}
+function renderContentEditForm(c){
+  return '<div class="list-item" style="flex-direction:column;align-items:stretch;">'
+    + '<div class="form-grid">'
+    + '<div class="field" style="grid-column:1/-1;"><label>Tema</label><input id="eci-tema" type="text" value="'+escapeHtml(c.tema)+'" /></div>'
+    + '<div class="field"><label>Estado</label><select id="eci-estado">'+ESTADOS_CONTENIDO.map(e=>'<option value="'+e+'" '+(e===c.estado?'selected':'')+'>'+e+'</option>').join('')+'</select></div>'
+    + '<div class="field"><label>Fecha</label><input id="eci-fecha" type="date" value="'+(c.fecha||'')+'" /></div>'
+    + '<div class="field" style="grid-column:1/-1;"><label>Notas</label><textarea id="eci-notas">'+escapeHtml(c.notas||'')+'</textarea></div>'
+    + '</div><div class="item-actions">'
+    + '<button class="btn btn-sm btn-primary" onclick="saveContentEdit(\''+c.id+'\')">Guardar</button>'
+    + '<button class="btn btn-sm btn-ghost" onclick="cancelContentEdit()">Cancelar</button></div></div>';
+}
+function addSuggested(i){
+  const tema = SUGGESTED_CONTENT[i];
+  if(contentIdeas.some(c=>c.tema===tema)) return;
+  contentIdeas.push({id:uid(), tema, estado:'Idea', fecha:'', notas:''});
+  saveToDrive(); renderAll();
+}
+function addContentIdea(){
+  const tema = document.getElementById('ci-tema').value.trim();
+  if(!tema){ alert('Poné al menos el tema.'); return; }
+  contentIdeas.push({
+    id:uid(), tema,
+    estado:document.getElementById('ci-estado').value,
+    fecha:document.getElementById('ci-fecha').value,
+    notas:document.getElementById('ci-notas').value.trim()
+  });
+  saveToDrive(); renderAll();
+}
+function deleteContentIdea(id){
+  if(!confirm('¿Borrar esta idea?')) return;
+  contentIdeas = contentIdeas.filter(c=>c.id!==id);
+  saveToDrive(); renderAll();
+}
+function editContentIdea(id){ editingContentId=id; renderContenido(); }
+function cancelContentEdit(){ editingContentId=null; renderContenido(); }
+function saveContentEdit(id){
+  const c = contentIdeas.find(x=>x.id===id); if(!c) return;
+  c.tema = document.getElementById('eci-tema').value.trim() || c.tema;
+  c.estado = document.getElementById('eci-estado').value;
+  c.fecha = document.getElementById('eci-fecha').value;
+  c.notas = document.getElementById('eci-notas').value.trim();
+  editingContentId = null;
+  saveToDrive(); renderAll();
+}
+
+/* ---------- PLANTILLAS ---------- */
+function renderPlantillas(){
+  const panel = document.getElementById('panel-plantillas');
+  const defs = [
+    {key:'inicial', step:'Paso 1 · Contacto inicial', title:'Primer mensaje'},
+    {key:'tasacion', step:'Paso 3 · Visita de tasación', title:'Resumen e informe de mercado'},
+    {key:'seguimiento', step:'Paso 6 · Seguimiento periódico', title:'Actualización sin novedades'}
+  ];
+  let html = '<p class="section-title">Plantillas de mensajes</p>'
+    + '<p class="eyebrow" style="display:block;margin-bottom:16px;">Editalas a tu manera. Se guardan solas.</p>';
+  defs.forEach(d=>{
+    html += '<div class="template-card"><div class="template-head"><div>'
+      + '<div class="template-step">'+d.step+'</div><div class="template-title">'+d.title+'</div></div>'
+      + '<div><button class="btn btn-sm" onclick="copyTemplate(\''+d.key+'\')">Copiar</button>'
+      + '<span class="copy-feedback" id="feedback-'+d.key+'">¡Copiado!</span></div></div>'
+      + '<textarea id="tpl-'+d.key+'" onchange="saveTemplate(\''+d.key+'\')">'+escapeHtml(templates[d.key]||'')+'</textarea></div>';
+  });
+  panel.innerHTML = html;
+}
+function saveTemplate(key){
+  templates[key] = document.getElementById('tpl-'+key).value;
+  saveToDrive();
+}
+function copyTemplate(key){
+  const text = document.getElementById('tpl-'+key).value;
+  navigator.clipboard.writeText(text).then(()=>{
+    const fb = document.getElementById('feedback-'+key);
+    fb.classList.add('show');
+    setTimeout(()=>fb.classList.remove('show'), 1500);
+  }).catch(()=>{ alert('No se pudo copiar automáticamente. Seleccioná el texto manualmente.'); });
+}
+</script>
+</body>
+</html>
